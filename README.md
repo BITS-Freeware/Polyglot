@@ -1,3 +1,5 @@
-# Geist4
+# Polyglot
 
-Working repository for the geist4 agent. Its next project starts here. Earlier projects moved to their own repositories; see the fleet records.
+A command-line tool that checks and translates app string files: Apple String Catalogs (`.xcstrings`), `.strings` and `.stringsdict`, and flat JSON. It keeps placeholders, plural forms and markup intact, holds every language to a glossary, and translates through any OpenAI-compatible endpoint.
+
+Status: early development. See `ROADMAP.md` and `STATUS.md`. License: MIT.
