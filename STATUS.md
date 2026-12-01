@@ -1,13 +1,13 @@
 # Status
 
-- **Current milestone:** M7 (in progress: README + CHANGELOG written, tagging next)
-- **Last done:** M6 real-world fixtures (this push): hand-written `tests/fixtures/corpus.xcstrings` (5 keys, 6 locales, source `en`) with every tricky case — nested plurals (incl. ar's 6 CLDR categories), device variations, RTL (ar/he), emoji, long German compound. `tests/test_m6_corpus.py` proves both done-when halves with real output: a lint pass over the whole corpus (0 error-severity issues) and a fake-server translate pass into `es` (every string masked before the model, unmasked after, all keys present, clean lint gate, 7 from_model). 136 tests pass, check.sh green.
-- **Next step:** M7 documentation and 0.1.0: README usage guide, `CHANGELOG.md`, tag `v0.1.0` pushed with CI green; then list "Move to BITS-Freeware" under Needs the Maintainer.
+- **Current milestone:** M7 (done)
+- **Last done:** M7 documentation and 0.1.0: README usage guide (install, formats, lint/translate/report/diff, config, exit codes, dev), `CHANGELOG.md`, tag `v0.1.0` pushed at be840e9 with CI green.
+- **Next step:** All milestones done. Polyglot 0.1.0 is complete.
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
 
-- Nothing yet.
+- Move to BITS-Freeware (per ROADMAP M7: the repository moves there when done).
 
 ## Log
 
@@ -20,3 +20,4 @@
 - 2026-12-01: M4 built: `polyglot translate` (client + mask + orchestrator), batching, retries, lint gate. 120 tests pass, check.sh green. Decision 0004 recorded.
 - 2026-12-01: M5 built: `polyglot report` + `polyglot diff` (review module, decision 0005). 134 tests pass, check.sh green.
 - 2026-12-01: M6 done: `tests/fixtures/corpus.xcstrings` (5 keys, 6 locales, plurals/device/RTL/emoji/German compound) + `tests/test_m6_corpus.py` (lint pass 0 errors + fake-server translate pass into `es`). 136 tests pass, check.sh green.
+- 2026-12-01: M7 done: README usage guide + `CHANGELOG.md` (be840e9), tag `v0.1.0` pushed with CI green. All milestones complete.
