@@ -60,6 +60,36 @@ def load_config(path: str | Path | None) -> Config:
     return from_dict(data)
 
 
+def _parse_glossary(entries: Any) -> list[GlossaryTerm]:
+    """Build GlossaryTerm objects from a raw TOML glossary array."""
+    glossary: list[GlossaryTerm] = []
+    for entry in entries or []:
+        if not isinstance(entry, dict) or "term" not in entry:
+            continue
+        renderings = entry.get("renderings", {})
+        glossary.append(
+            GlossaryTerm(
+                term=str(entry["term"]),
+                renderings={str(k): str(v) for k, v in renderings.items()},
+            )
+        )
+    return glossary
+
+
+def load_glossary(path: str | Path) -> list[GlossaryTerm]:
+    """Load glossary terms from a standalone ``glossary.toml`` file.
+
+    The file may be a bare array of terms, or a table with a ``glossary``
+    array (the same shape used inside a lint config).
+    """
+    data = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    if isinstance(data, list):
+        return _parse_glossary(data)
+    if isinstance(data, dict):
+        return _parse_glossary(data.get("glossary", []))
+    return []
+
+
 def from_dict(data: dict[str, Any]) -> Config:
     """Build a Config from a parsed TOML dict."""
     limits: dict[str, int] = {}
@@ -72,16 +102,8 @@ def from_dict(data: dict[str, Any]) -> Config:
             else:
                 limits[key] = int(value)
 
-    glossary: list[GlossaryTerm] = []
-    for entry in data.get("glossary", []):
-        if not isinstance(entry, dict) or "term" not in entry:
-            continue
-        renderings = entry.get("renderings", {})
-        glossary.append(
-            GlossaryTerm(
-                term=str(entry["term"]),
-                renderings={str(k): str(v) for k, v in renderings.items()},
-            )
-        )
-
-    return Config(limits=limits, default_limit=default_limit, glossary=glossary)
+    return Config(
+        limits=limits,
+        default_limit=default_limit,
+        glossary=_parse_glossary(data.get("glossary", [])),
+    )

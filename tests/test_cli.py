@@ -84,3 +84,21 @@ def test_lint_strings_files_by_locale(tmp_path, capsys) -> None:
     fr.write_text('"hello" = "Bonjour";\n')
     assert main(["lint", str(en), str(fr), "--source", "en"]) == 0
     assert "No issues found." in capsys.readouterr().out
+
+
+def test_lint_glossary_flag_enforces_term(tmp_path, capsys) -> None:
+    path = tmp_path / "Localizable.xcstrings"
+    path.write_text(
+        '{"sourceLanguage": "en", "strings": {'
+        '"k": {"localizations": {'
+        '"en": {"stringUnit": {"value": "use the widget"}},'
+        '"fr": {"stringUnit": {"value": "utilise la piece"}}}}}}'
+    )
+    glossary = tmp_path / "glossary.toml"
+    glossary.write_text(
+        '[[glossary]]\nterm = "widget"\nrenderings = { fr = "widget" }\n',
+        encoding="utf-8",
+    )
+    assert main(["lint", "--glossary", str(glossary), str(path)]) == 1
+    out = capsys.readouterr().out
+    assert "glossary" in out

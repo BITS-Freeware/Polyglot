@@ -6,7 +6,7 @@ import argparse
 import sys
 
 from polyglot import __version__
-from polyglot.lint import LintInputError, lint, load, load_config
+from polyglot.lint import LintInputError, lint, load, load_config, load_glossary
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -38,6 +38,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="TOML config with [limits] and [[glossary]] tables.",
     )
     lint_parser.add_argument(
+        "--glossary",
+        default=None,
+        help="Standalone glossary.toml (merged with --config if both given).",
+    )
+    lint_parser.add_argument(
         "--json",
         action="store_true",
         help="Print issues as JSON instead of text.",
@@ -47,6 +52,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _run_lint(args: argparse.Namespace) -> int:
     config = load_config(args.config)
+    if args.glossary:
+        config.glossary.extend(load_glossary(args.glossary))
     try:
         normalized = load(args.paths, source=args.source)
     except LintInputError as exc:
