@@ -7,7 +7,7 @@
 
 ## Needs the Maintainer
 
-- Move to BITS-Freeware (per ROADMAP M7: the repository moves there when done).
+- Nothing.
 
 ## Log
 
@@ -21,3 +21,4 @@
 - 2026-12-01: M5 built: `polyglot report` + `polyglot diff` (review module, decision 0005). 134 tests pass, check.sh green.
 - 2026-12-01: M6 done: `tests/fixtures/corpus.xcstrings` (5 keys, 6 locales, plurals/device/RTL/emoji/German compound) + `tests/test_m6_corpus.py` (lint pass 0 errors + fake-server translate pass into `es`). 136 tests pass, check.sh green.
 - 2026-12-01: M7 done: README usage guide + `CHANGELOG.md` (be840e9), tag `v0.1.0` pushed with CI green. All milestones complete.
+- 2026-12-01: moved to BITS-Freeware.
