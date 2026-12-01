@@ -9,6 +9,8 @@ import sys
 from polyglot import __version__
 from polyglot.lint import LintInputError, lint, load, load_config, load_glossary
 from polyglot.memory import TranslationMemory
+from polyglot.review import diff as review_diff
+from polyglot.review import report as review_report
 from polyglot.translate.client import Client, TranslationError
 from polyglot.translate.orchestrator import translate_normalized
 
@@ -91,6 +93,69 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Print the result as JSON instead of text.",
     )
+
+    report_parser = subparsers.add_parser(
+        "report", help="Summarize translation coverage per language."
+    )
+    report_parser.add_argument(
+        "paths",
+        nargs="+",
+        help="String files to report on (.xcstrings, .strings, .stringsdict, .json).",
+    )
+    report_parser.add_argument(
+        "--source",
+        default=None,
+        help="Source locale (default: the file's sourceLanguage, else en).",
+    )
+    report_parser.add_argument(
+        "--config",
+        default=None,
+        help="TOML config with [limits] and [[glossary]] tables.",
+    )
+    report_parser.add_argument(
+        "--glossary",
+        default=None,
+        help="Standalone glossary.toml (merged with --config if both given).",
+    )
+    report_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the report as JSON instead of text.",
+    )
+
+    diff_parser = subparsers.add_parser(
+        "diff", help="Show what changed per source key in a target locale."
+    )
+    diff_parser.add_argument(
+        "paths",
+        nargs="+",
+        help="String files to diff (.xcstrings, .strings, .stringsdict, .json).",
+    )
+    diff_parser.add_argument(
+        "--target",
+        required=True,
+        help="Target locale to compare against the source.",
+    )
+    diff_parser.add_argument(
+        "--source",
+        default=None,
+        help="Source locale (default: the file's sourceLanguage, else en).",
+    )
+    diff_parser.add_argument(
+        "--config",
+        default=None,
+        help="TOML config with [limits] and [[glossary]] tables.",
+    )
+    diff_parser.add_argument(
+        "--glossary",
+        default=None,
+        help="Standalone glossary.toml (merged with --config if both given).",
+    )
+    diff_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the diff as JSON instead of text.",
+    )
     return parser
 
 
@@ -156,6 +221,52 @@ def _run_translate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_report(args: argparse.Namespace) -> int:
+    config = load_config(args.config)
+    if args.glossary:
+        config.glossary.extend(load_glossary(args.glossary))
+    try:
+        normalized = load(args.paths, source=args.source)
+    except LintInputError as exc:
+        print(f"polyglot: {exc}", file=sys.stderr)
+        return 2
+    result = review_report(normalized, config)
+    if args.json:
+        print(json.dumps(result, indent=2, ensure_ascii=False, sort_keys=True))
+    else:
+        if not result:
+            print("no target locales found")
+        for locale in sorted(result):
+            counts = result[locale]
+            print(
+                f"{locale}: {counts['translated']}/{counts['total']} translated "
+                f"({counts['coverage']}%), "
+                f"{counts['needs_review']} needs_review, "
+                f"{counts['missing']} missing"
+            )
+    return 0
+
+
+def _run_diff(args: argparse.Namespace) -> int:
+    config = load_config(args.config)
+    if args.glossary:
+        config.glossary.extend(load_glossary(args.glossary))
+    try:
+        normalized = load(args.paths, source=args.source)
+    except LintInputError as exc:
+        print(f"polyglot: {exc}", file=sys.stderr)
+        return 2
+    rows = review_diff(normalized, args.target, config)
+    if args.json:
+        print(json.dumps(rows, indent=2, ensure_ascii=False, sort_keys=True))
+    else:
+        for row in rows:
+            print(f"{row['status']}: {row['key']}")
+            print(f"  {normalized.source_locale}: {row['source']}")
+            print(f"  {args.target}: {row['target']}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -163,6 +274,10 @@ def main(argv: list[str] | None = None) -> int:
         return _run_lint(args)
     if args.command == "translate":
         return _run_translate(args)
+    if args.command == "report":
+        return _run_report(args)
+    if args.command == "diff":
+        return _run_diff(args)
     parser.print_help()
     return 0
 
