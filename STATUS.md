@@ -1,6 +1,6 @@
 # Status
 
-- **Current milestone:** M7 (next)
+- **Current milestone:** M7 (in progress: README + CHANGELOG written, tagging next)
 - **Last done:** M6 real-world fixtures (this push): hand-written `tests/fixtures/corpus.xcstrings` (5 keys, 6 locales, source `en`) with every tricky case — nested plurals (incl. ar's 6 CLDR categories), device variations, RTL (ar/he), emoji, long German compound. `tests/test_m6_corpus.py` proves both done-when halves with real output: a lint pass over the whole corpus (0 error-severity issues) and a fake-server translate pass into `es` (every string masked before the model, unmasked after, all keys present, clean lint gate, 7 from_model). 136 tests pass, check.sh green.
 - **Next step:** M7 documentation and 0.1.0: README usage guide, `CHANGELOG.md`, tag `v0.1.0` pushed with CI green; then list "Move to BITS-Freeware" under Needs the Maintainer.
 - **Blocked on:** nothing.
