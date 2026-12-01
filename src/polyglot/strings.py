@@ -99,6 +99,10 @@ class StringsFile:
         self.lines.append(entry.render())
         return entry
 
+    def render(self) -> bytes:
+        """Serialize this file back to bytes (see module :func:`render`)."""
+        return render(self)
+
 
 def unescape(text: str) -> str:
     """Resolve .strings escapes in a quoted string's inner text."""
