@@ -28,6 +28,7 @@ Xcode's style (2-space indent, trailing newline).
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 
@@ -45,6 +46,9 @@ class Xcstrings:
 
     def keys(self) -> list[str]:
         return list(self.data.get("strings", {}).keys())
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self.keys())
 
     def source_language(self) -> str:
         return self.data.get("sourceLanguage", "en")
