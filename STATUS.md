@@ -1,8 +1,8 @@
 # Status
 
-- **Current milestone:** M3 (done, pending push)
-- **Last done:** M3 glossary + translation memory: standalone `glossary.toml` (`load_glossary`, `--glossary` flag on `polyglot lint`), `TranslationMemory` (JSON, lookup/store/load/save). 97 tests pass.
-- **Next step:** push M3, verify CI, then start M4 (translate: batching, masking, retries, lint gate with fake server).
+- **Current milestone:** M4 (next)
+- **Last done:** M3 glossary + translation memory (714f803, CI green): standalone `glossary.toml` (`load_glossary`, `--glossary` flag on `polyglot lint`), `TranslationMemory` (JSON, lookup/store/load/save). 97 tests pass.
+- **Next step:** M4 translate: `polyglot translate` with batching (40 strings / 6,000 chars), placeholder masking, retries on rate limits, lint gate (`needs_review`), using a fake server in tests.
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
