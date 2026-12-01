@@ -1,0 +1,185 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "items.count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "variations" : {
+              "plural" : {
+                "one" : { "state" : "translated", "value" : "{count} item" },
+                "other" : { "state" : "translated", "value" : "{count} items" }
+              }
+            }
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "variations" : {
+              "plural" : {
+                "one" : { "state" : "translated", "value" : "{count} Artikel" },
+                "other" : { "state" : "translated", "value" : "{count} Artikel" }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "variations" : {
+              "plural" : {
+                "one" : { "state" : "translated", "value" : "{count} article" },
+                "other" : { "state" : "translated", "value" : "{count} articles" }
+              }
+            }
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "variations" : {
+              "plural" : {
+                "zero" : { "state" : "translated", "value" : "لا عناصر" },
+                "one" : { "state" : "translated", "value" : "عنصر واحد" },
+                "two" : { "state" : "translated", "value" : "عنصران" },
+                "few" : { "state" : "translated", "value" : "{count} عناصر" },
+                "many" : { "state" : "translated", "value" : "{count} عنصرًا" },
+                "other" : { "state" : "translated", "value" : "{count} عنصر" }
+              }
+            }
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "variations" : {
+              "plural" : {
+                "one" : { "state" : "translated", "value" : "פריט אחד" },
+                "two" : { "state" : "translated", "value" : "שני פריטים" },
+                "many" : { "state" : "translated", "value" : "{count} פריטים" },
+                "other" : { "state" : "translated", "value" : "{count} פריט" }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "variations" : {
+              "plural" : {
+                "other" : { "state" : "translated", "value" : "{count} 項目" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "device.greeting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "variations" : {
+              "device" : {
+                "iphone" : { "state" : "translated", "value" : "Welcome to your iPhone, {name}" },
+                "ipad" : { "state" : "translated", "value" : "Welcome to your iPad, {name}" }
+              }
+            }
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "variations" : {
+              "device" : {
+                "iphone" : { "state" : "translated", "value" : "Willkommen auf deinem iPhone, {name}" },
+                "ipad" : { "state" : "translated", "value" : "Willkommen auf deinem iPad, {name}" }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "variations" : {
+              "device" : {
+                "iphone" : { "state" : "translated", "value" : "Bienvenue sur votre iPhone, {name}" },
+                "ipad" : { "state" : "translated", "value" : "Bienvenue sur votre iPad, {name}" }
+              }
+            }
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "variations" : {
+              "device" : {
+                "iphone" : { "state" : "translated", "value" : "مرحبًا بك على iPhone، {name}" },
+                "ipad" : { "state" : "translated", "value" : "مرحبًا بك على iPad، {name}" }
+              }
+            }
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "variations" : {
+              "device" : {
+                "iphone" : { "state" : "translated", "value" : "ברוכים הבאים ל-iPhone שלך, {name}" },
+                "ipad" : { "state" : "translated", "value" : "ברוכים הבאים ל-iPad שלך, {name}" }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "variations" : {
+              "device" : {
+                "iphone" : { "state" : "translated", "value" : "{name} さん、iPhone へようこそ" },
+                "ipad" : { "state" : "translated", "value" : "{name} さん、iPad へようこそ" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "emoji.celebrate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "You did it! 🎉🔥" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Geschafft! 🎉🔥" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Bravo ! 🎉🔥" } },
+        "ar" : { "stringUnit" : { "state" : "translated", "value" : "لقد نجحت! 🎉🔥" } },
+        "he" : { "stringUnit" : { "state" : "translated", "value" : "עשית את זה! 🎉🔥" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "できたよ! 🎉🔥" } }
+      }
+    },
+    "settings.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Settings" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Einstellungen" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Réglages" } },
+        "ar" : { "stringUnit" : { "state" : "translated", "value" : "الإعدادات" } },
+        "he" : { "stringUnit" : { "state" : "translated", "value" : "הגדרות" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "設定" } }
+      }
+    },
+    "long.german.compound" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The settings synchronization service failed" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Der Einstellungssynchronisierungsdienst ist fehlgeschlagen" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le service de synchronisation des réglages a échoué" } },
+        "ar" : { "stringUnit" : { "state" : "translated", "value" : "فشل خدمة مزامنة الإعدادات" } },
+        "he" : { "stringUnit" : { "state" : "translated", "value" : "שירות סנכרון ההגדרות נכשל" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "設定同期サービスが失敗しました" } }
+      }
+    }
+  }
+}
