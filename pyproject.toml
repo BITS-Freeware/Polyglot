@@ -22,6 +22,8 @@ where = ["src"]
 
 [tool.ruff]
 line-length = 88
+# The serial comma checker is a copy kept in step with its upstream; lint it there.
+extend-exclude = [".github/scripts"]
 target-version = "py312"
 
 [tool.ruff.lint]
