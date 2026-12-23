@@ -4,6 +4,8 @@ All notable changes to Polyglot are listed here. Dates are UTC.
 
 ## Unreleased
 
+## 0.2.0 — 2026-12-23
+
 ### Fixed
 
 - `polyglot translate` saves the translations. It only printed how many there were.
