@@ -1,183 +1,142 @@
-"""HTTP client for the translation endpoint (M4).
+"""HTTP client for the translation endpoint.
 
-Uses only the standard library (``urllib``). The endpoint is an OpenAI-style
-chat completions API: the client sends a JSON body and reads a JSON response.
+Uses only the standard library. The endpoint is an OpenAI-style chat
+completions API::
 
-Wire format (POST to ``base_url``):
-
-    request:  {"model": ..., "messages": [{"role": "user", "content": ...}]}
+    POST {base_url}/chat/completions
+    request:  {"model": ..., "messages": [{"role": ..., "content": ...}]}
     response: {"choices": [{"message": {"content": ...}}]}
-
-The content is a compact JSON array of masked source strings; the model is
-instructed to return a JSON array of translations in the same order.
 """
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from email.message import Message
+from typing import Any
+from urllib.parse import urlsplit
 
-MAX_BATCH_STRINGS = 40
-MAX_BATCH_CHARS = 6000
-MAX_RETRIES = 5
-RETRY_BASE_DELAY = 1.0  # seconds; doubles each retry
+from polyglot.errors import InputError
+
+MAX_TRIES = 5
+RETRY_DELAY = 1.0  # seconds; doubles each time
+MAX_DELAY = 60.0
+TIMEOUT = 300.0  # seconds without a byte; a local model can be slow
+# Worth another try: too many requests, and trouble that passes.
+RETRY_STATUS = {408, 429, 500, 502, 503, 504, 529}
 
 
 class TranslationError(RuntimeError):
-    """The endpoint returned an error or an unparseable response."""
+    """The endpoint can't be used: it refused, or it can't be reached."""
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects, which would send the API key to another address."""
+
+    def redirect_request(self, *args: Any) -> None:
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
 
 
 @dataclass
 class Client:
+    """A model at an endpoint."""
+
     base_url: str
     model: str
-    api_key: str
-    _sleep: Callable[[float], None] | None = field(default=None, repr=False)
+    api_key: str = ""
+    sleep: Callable[[float], None] = time.sleep
 
-    def _sleep_fn(self) -> Callable[[float], None]:
-        return self._sleep if self._sleep is not None else time.sleep
+    def __post_init__(self) -> None:
+        parts = urlsplit(self.base_url)
+        if parts.scheme not in ("http", "https") or not parts.netloc:
+            raise InputError(f"not an http(s) address: {self.base_url!r}")
 
     @classmethod
     def from_env(cls) -> Client:
-        """Build a client from POLYGLOT_BASE_URL, POLYGLOT_MODEL, POLYGLOT_API_KEY."""
-        base_url = os.environ.get("POLYGLOT_BASE_URL")
-        model = os.environ.get("POLYGLOT_MODEL")
-        api_key = os.environ.get("POLYGLOT_API_KEY", "")
+        """Build a client from the ``POLYGLOT_*`` environment variables."""
+        base_url = os.environ.get("POLYGLOT_BASE_URL", "").strip()
+        model = os.environ.get("POLYGLOT_MODEL", "").strip()
         if not base_url or not model:
-            raise TranslationError(
+            raise InputError(
                 "POLYGLOT_BASE_URL and POLYGLOT_MODEL must be set to translate"
             )
-        return cls(base_url=base_url, model=model, api_key=api_key)
+        return cls(base_url, model, os.environ.get("POLYGLOT_API_KEY", "").strip())
 
-    def translate_batch(
-        self, source_locale: str, target_locale: str, strings: list[str]
-    ) -> list[str]:
-        """Translate one batch (already within size limits)."""
-        prompt = _build_prompt(source_locale, target_locale, strings)
-        body = {
-            "model": self.model,
-            "messages": [{"role": "user", "content": prompt}],
-        }
-        raw = self._post(body)
-        return _parse_response(raw, len(strings))
+    @property
+    def url(self) -> str:
+        """The address that requests go to."""
+        path = "/chat/completions"
+        base = self.base_url.rstrip("/")
+        return base if base.endswith(path) else base + path
 
-    def translate(
-        self,
-        source_locale: str,
-        target_locale: str,
-        strings: list[str],
-        max_count: int = MAX_BATCH_STRINGS,
-        max_chars: int = MAX_BATCH_CHARS,
-    ) -> list[str]:
-        """Translate any number of strings, batching as needed."""
-        out: list[str] = []
-        for batch in batch_strings(strings, max_count, max_chars):
-            out.extend(self.translate_batch(source_locale, target_locale, batch))
-        return out
-
-    def _post(self, body: dict) -> str:
-        data = json.dumps(body).encode("utf-8")
-        request = urllib.request.Request(
-            self.base_url,
-            data=data,
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {self.api_key}",
-            },
-            method="POST",
-        )
-        last_error: Exception | None = None
-        for attempt in range(MAX_RETRIES):
-            try:
-                with urllib.request.urlopen(request) as response:
-                    return response.read().decode("utf-8")
-            except urllib.error.HTTPError as err:
-                last_error = err
-                if err.code == 429 and attempt < MAX_RETRIES - 1:
-                    self._sleep_fn()(RETRY_BASE_DELAY * (2**attempt))
-                    continue
-                detail = err.read().decode("utf-8", "replace")
-                raise TranslationError(f"HTTP {err.code}: {detail}") from err
-            except urllib.error.URLError as err:
-                last_error = err
-                if attempt < MAX_RETRIES - 1:
-                    self._sleep_fn()(RETRY_BASE_DELAY * (2**attempt))
-                    continue
-                raise TranslationError(f"connection error: {err.reason}") from err
-        raise TranslationError(f"retries exhausted: {last_error}")
-
-
-def batch_strings(
-    strings: list[str],
-    max_count: int = MAX_BATCH_STRINGS,
-    max_chars: int = MAX_BATCH_CHARS,
-) -> list[list[str]]:
-    """Split strings into batches of at most ``max_count`` and ``max_chars``.
-
-    A batch is cut when adding the next string would exceed either limit.
-    A single string longer than ``max_chars`` gets its own batch.
-    """
-    batches: list[list[str]] = []
-    current: list[str] = []
-    current_chars = 0
-    for s in strings:
-        too_many = len(current) >= max_count
-        too_long = current_chars + len(s) > max_chars
-        if current and (too_many or too_long):
-            batches.append(current)
-            current = []
-            current_chars = 0
-        current.append(s)
-        current_chars += len(s)
-    if current:
-        batches.append(current)
-    return batches
-
-
-def _build_prompt(source_locale: str, target_locale: str, strings: list[str]) -> str:
-    return (
-        "Translate each string from "
-        f"{source_locale} to {target_locale}. "
-        "Preserve every placeholder token exactly as written. "
-        "Return a JSON array of strings in the same order, nothing else.\n"
-        + json.dumps(strings, ensure_ascii=False)
-    )
-
-
-def _parse_response(raw: str, expected: int) -> list[str]:
-    try:
-        payload = json.loads(raw)
-    except json.JSONDecodeError as err:
-        raise TranslationError(f"invalid JSON response: {err}") from err
-    try:
-        content = payload["choices"][0]["message"]["content"]
-    except (KeyError, IndexError, TypeError) as err:
-        raise TranslationError(f"unexpected response shape: {raw[:200]!r}") from err
-    if isinstance(content, str):
-        content = _strip_code_fence(content)
+    def complete(self, system: str, user: str) -> str:
+        """The model's answer to a prompt."""
+        messages = [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ]
+        raw = self._post({"model": self.model, "messages": messages})
         try:
-            values = json.loads(content)
-        except json.JSONDecodeError as err:
-            raise TranslationError(f"model did not return a JSON array: {err}") from err
-    else:
-        values = content
-    if not isinstance(values, list) or len(values) != expected:
-        raise TranslationError(
-            f"expected {expected} translations, got "
-            f"{len(values) if isinstance(values, list) else 'not a list'}"
-        )
-    return [str(v) for v in values]
+            content = json.loads(raw)["choices"][0]["message"]["content"]
+            if isinstance(content, list):
+                content = "".join(part.get("text", "") for part in content)
+        except (ValueError, LookupError, TypeError, AttributeError) as exc:
+            raise TranslationError(f"not a chat completion: {_short(raw)}") from exc
+        if not isinstance(content, str):
+            raise TranslationError(f"the answer has no text: {_short(raw)}")
+        return content
+
+    def _post(self, body: dict[str, Any]) -> bytes:
+        headers = {"Content-Type": "application/json", "User-Agent": "polyglot"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        data = json.dumps(body).encode("utf-8")
+        request = urllib.request.Request(self.url, data, headers, method="POST")
+        delay = RETRY_DELAY
+        for attempt in range(1, MAX_TRIES + 1):
+            wait = delay
+            try:
+                with _OPENER.open(request, timeout=TIMEOUT) as response:
+                    return response.read()
+            except urllib.error.HTTPError as exc:
+                with exc:
+                    problem = f"HTTP {exc.code}: {_short(_body(exc))}"
+                if exc.code not in RETRY_STATUS or attempt == MAX_TRIES:
+                    raise TranslationError(problem) from exc
+                wait = max(delay, _retry_after(exc.headers))
+            except (OSError, http.client.HTTPException) as exc:
+                reason = getattr(exc, "reason", None) or exc
+                if attempt == MAX_TRIES:
+                    raise TranslationError(f"can't reach {self.url}: {reason}") from exc
+            except ValueError as exc:  # a key or address that HTTP can't carry
+                raise TranslationError(f"can't send the request: {exc}") from exc
+            self.sleep(min(wait, MAX_DELAY))
+            delay *= 2
+        raise AssertionError("unreachable")
 
 
-def _strip_code_fence(text: str) -> str:
-    text = text.strip()
-    if text.startswith("```"):
-        text = text.split("\n", 1)[-1]
-        if text.rstrip().endswith("```"):
-            text = text.rstrip()[:-3]
-    return text.strip()
+def _body(exc: urllib.error.HTTPError) -> bytes:
+    try:
+        return exc.read()
+    except (OSError, http.client.HTTPException):
+        return b""
+
+
+def _retry_after(headers: Message | None) -> float:
+    """The seconds that the endpoint asks to wait, if it says."""
+    value = headers.get("Retry-After", "") if headers else ""
+    return float(value) if value.isdecimal() else 0.0
+
+
+def _short(raw: bytes) -> str:
+    text = " ".join(raw.decode("utf-8", "replace").split())
+    return text if len(text) <= 300 else text[:300] + "…"

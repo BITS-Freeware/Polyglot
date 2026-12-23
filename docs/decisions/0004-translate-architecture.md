@@ -1,5 +1,7 @@
 # 0004 — Translate architecture (masking, batching, retries, lint gate)
 
+Partly superseded by [0006](0006-read-files-as-apple-does.md).
+
 ## Context
 
 M4 adds `polyglot translate`: it sends source strings to a model endpoint,

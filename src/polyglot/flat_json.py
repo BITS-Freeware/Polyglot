@@ -1,18 +1,19 @@
 """Reader and writer for flat JSON string files.
 
 A flat JSON string file is a JSON object mapping keys to string values.
-
-Unmodified files round-trip byte-for-byte; modified files are
-re-serialized with :mod:`json` (2-space indent, sorted keys off).
+Unmodified files round-trip byte for byte; modified ones keep the layout
+they had.
 """
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
 
+from polyglot import jsontext
+from polyglot.errors import InputError
 
-class FlatJsonError(ValueError):
+
+class FlatJsonError(InputError):
     """A flat JSON string file could not be parsed."""
 
 
@@ -20,37 +21,39 @@ class FlatJsonError(ValueError):
 class FlatJson:
     """A parsed flat JSON string file."""
 
-    data: dict
-    raw: bytes
+    data: dict[str, str] = field(default_factory=dict)
+    raw: bytes = b""
+    style: jsontext.Style = jsontext.Style()
     _modified: bool = field(default=False, repr=False)
 
     def get(self, key: str) -> str | None:
+        """The value of a key."""
         return self.data.get(key)
 
     def keys(self) -> list[str]:
-        return list(self.data.keys())
+        """Every key, in order."""
+        return list(self.data)
 
     def set(self, key: str, value: str) -> None:
-        self.data[key] = value
-        self._modified = True
+        """Set a key's value; a new key goes last."""
+        if self.data.get(key) != value:
+            self.data[key] = value
+            self._modified = True
 
     def render(self) -> bytes:
-        if not self._modified:
+        """The file's bytes."""
+        if self.raw and not self._modified:
             return self.raw
-        return (json.dumps(self.data, indent=2, ensure_ascii=False) + "\n").encode(
-            "utf-8"
-        )
+        return self.style.dumps(self.data)
 
 
 def parse(data: bytes) -> FlatJson:
     """Parse flat JSON bytes into a :class:`FlatJson`."""
-    try:
-        obj = json.loads(data.decode("utf-8-sig"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise FlatJsonError(f"invalid JSON: {exc}") from exc
+    obj = jsontext.loads(data)
     if not isinstance(obj, dict):
-        raise FlatJsonError("top level must be a JSON object")
+        raise FlatJsonError("the top level must be a JSON object")
     for key, value in obj.items():
-        if not isinstance(key, str) or not isinstance(value, str):
-            raise FlatJsonError(f"entry {key!r} must map to a string")
-    return FlatJson(data=obj, raw=data)
+        if not isinstance(value, str):
+            kind = "an object" if isinstance(value, dict) else repr(value)
+            raise FlatJsonError(f"{key!r} must be a string, not {kind}")
+    return FlatJson(data=obj, raw=data, style=jsontext.Style.detect(data))

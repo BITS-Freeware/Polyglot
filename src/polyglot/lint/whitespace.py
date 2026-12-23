@@ -1,8 +1,7 @@
-"""Leading and trailing whitespace check.
+"""Whitespace check: a translation begins and ends as its source does.
 
-A value that starts or ends with whitespace is usually a mistake in a UI
-string, so it is flagged. This is a warning, not an error, because some
-strings intentionally carry surrounding space.
+A space at the end of ``"Name: "`` is there for the text that follows, so
+the source decides. A difference is a warning.
 """
 
 from __future__ import annotations
@@ -11,21 +10,30 @@ from polyglot.lint.issue import Issue
 from polyglot.lint.model import Normalized
 
 
+def edges(value: str) -> tuple[str, str]:
+    """The whitespace before and after a text."""
+    text = value.strip()
+    start = value.index(text)
+    return value[:start], value[start + len(text) :]
+
+
 def check_whitespace(normalized: Normalized) -> list[Issue]:
-    """Report values with leading or trailing whitespace."""
+    """Report translations with other leading or trailing whitespace."""
     issues: list[Issue] = []
-    for locale in normalized.locales():
-        for key, variants in normalized.values.get(locale, {}).items():
-            for label, value in variants.items():
-                if value != value.strip():
-                    where = label if label else "base"
-                    issues.append(
-                        Issue(
-                            check="whitespace",
-                            severity="warning",
-                            key=key,
-                            locale=locale,
-                            message=f"{where} value has leading or trailing whitespace",
-                        )
+    for pair in normalized.pairs():
+        for name, mine, theirs in zip(
+            ("leading", "trailing"), edges(pair.value), edges(pair.source), strict=True
+        ):
+            if mine != theirs:
+                message = f"{name} whitespace is {mine!r}, and {theirs!r} in the source"
+                issues.append(
+                    Issue(
+                        "whitespace",
+                        "warning",
+                        pair.key,
+                        pair.locale,
+                        message,
+                        pair.label,
                     )
+                )
     return issues

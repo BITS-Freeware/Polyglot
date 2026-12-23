@@ -1,21 +1,30 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "polyglot"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Lint and machine-translate app string files safely."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT AND Unicode-3.0"
+license-files = ["LICENSE", "licenses/*.txt"]
 requires-python = ">=3.12"
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+# Ruff and mypy are pinned, because a new version can fail what passed before.
+dev = ["mypy==2.5.0", "pytest>=8", "ruff==0.17.8"]
+
+[project.urls]
+Repository = "https://github.com/BITS-Freeware/Polyglot"
+Changelog = "https://github.com/BITS-Freeware/Polyglot/blob/main/CHANGELOG.md"
 
 [project.scripts]
 polyglot = "polyglot.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "polyglot.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -28,6 +37,14 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Generated: one line per set of languages.
+"src/polyglot/cldr_data.py" = ["E501"]
+
+[tool.mypy]
+files = ["src"]
+check_untyped_defs = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

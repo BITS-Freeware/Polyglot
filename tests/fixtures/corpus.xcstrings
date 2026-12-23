@@ -1,78 +1,43 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "items.count" : {
-      "extractionState" : "manual",
+    "" : {
+
+    },
+    "%@" : {
+      "shouldTranslate" : false
+    },
+    "Welcome back, %@" : {
+      "comment" : "Shown after signing in",
       "localizations" : {
-        "en" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "variations" : {
-              "plural" : {
-                "one" : { "state" : "translated", "value" : "{count} item" },
-                "other" : { "state" : "translated", "value" : "{count} items" }
-              }
-            }
+            "value" : "مرحبًا بعودتك يا %@"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "variations" : {
-              "plural" : {
-                "one" : { "state" : "translated", "value" : "{count} Artikel" },
-                "other" : { "state" : "translated", "value" : "{count} Artikel" }
-              }
-            }
+            "value" : "Willkommen zurück, %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "variations" : {
-              "plural" : {
-                "one" : { "state" : "translated", "value" : "{count} article" },
-                "other" : { "state" : "translated", "value" : "{count} articles" }
-              }
-            }
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "variations" : {
-              "plural" : {
-                "zero" : { "state" : "translated", "value" : "لا عناصر" },
-                "one" : { "state" : "translated", "value" : "عنصر واحد" },
-                "two" : { "state" : "translated", "value" : "عنصران" },
-                "few" : { "state" : "translated", "value" : "{count} عناصر" },
-                "many" : { "state" : "translated", "value" : "{count} عنصرًا" },
-                "other" : { "state" : "translated", "value" : "{count} عنصر" }
-              }
-            }
+            "value" : "Bon retour, %@"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "variations" : {
-              "plural" : {
-                "one" : { "state" : "translated", "value" : "פריט אחד" },
-                "two" : { "state" : "translated", "value" : "שני פריטים" },
-                "many" : { "state" : "translated", "value" : "{count} פריטים" },
-                "other" : { "state" : "translated", "value" : "{count} פריט" }
-              }
-            }
+            "value" : "ברוך שובך, %@"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "variations" : {
-              "plural" : {
-                "other" : { "state" : "translated", "value" : "{count} 項目" }
-              }
-            }
+            "value" : "おかえりなさい、%@ さん"
           }
         }
       }
@@ -80,68 +45,146 @@
     "device.greeting" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "variations" : {
-              "device" : {
-                "iphone" : { "state" : "translated", "value" : "Welcome to your iPhone, {name}" },
-                "ipad" : { "state" : "translated", "value" : "Welcome to your iPad, {name}" }
+        "ar" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "مرحبًا بك على iPad، {name}"
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "مرحبًا بك على iPhone، {name}"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "مرحبًا بك على iPhone، {name}"
+                }
               }
             }
           }
         },
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "variations" : {
-              "device" : {
-                "iphone" : { "state" : "translated", "value" : "Willkommen auf deinem iPhone, {name}" },
-                "ipad" : { "state" : "translated", "value" : "Willkommen auf deinem iPad, {name}" }
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Willkommen auf deinem iPad, {name}"
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Willkommen auf deinem iPhone, {name}"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Willkommen auf deinem iPhone, {name}"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Welcome to your iPad, {name}"
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Welcome to your iPhone, {name}"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Welcome to your iPhone, {name}"
+                }
               }
             }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "variations" : {
-              "device" : {
-                "iphone" : { "state" : "translated", "value" : "Bienvenue sur votre iPhone, {name}" },
-                "ipad" : { "state" : "translated", "value" : "Bienvenue sur votre iPad, {name}" }
-              }
-            }
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "variations" : {
-              "device" : {
-                "iphone" : { "state" : "translated", "value" : "مرحبًا بك على iPhone، {name}" },
-                "ipad" : { "state" : "translated", "value" : "مرحبًا بك على iPad، {name}" }
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bienvenue sur votre iPad, {name}"
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bienvenue sur votre iPhone, {name}"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bienvenue sur votre iPhone, {name}"
+                }
               }
             }
           }
         },
         "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "variations" : {
-              "device" : {
-                "iphone" : { "state" : "translated", "value" : "ברוכים הבאים ל-iPhone שלך, {name}" },
-                "ipad" : { "state" : "translated", "value" : "ברוכים הבאים ל-iPad שלך, {name}" }
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ברוכים הבאים ל-iPad שלך, {name}"
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ברוכים הבאים ל-iPhone שלך, {name}"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ברוכים הבאים ל-iPhone שלך, {name}"
+                }
               }
             }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "variations" : {
-              "device" : {
-                "iphone" : { "state" : "translated", "value" : "{name} さん、iPhone へようこそ" },
-                "ipad" : { "state" : "translated", "value" : "{name} さん、iPad へようこそ" }
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{name} さん、iPad へようこそ"
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{name} さん、iPhone へようこそ"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{name} さん、iPhone へようこそ"
+                }
               }
             }
           }
@@ -151,35 +194,615 @@
     "emoji.celebrate" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "You did it! 🎉🔥" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Geschafft! 🎉🔥" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Bravo ! 🎉🔥" } },
-        "ar" : { "stringUnit" : { "state" : "translated", "value" : "لقد نجحت! 🎉🔥" } },
-        "he" : { "stringUnit" : { "state" : "translated", "value" : "עשית את זה! 🎉🔥" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "できたよ! 🎉🔥" } }
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لقد نجحت! 🎉🔥"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschafft! 🎉🔥"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You did it! 🎉🔥"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bravo ! 🎉🔥"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עשית את זה! 🎉🔥"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "できたよ! 🎉🔥"
+          }
+        }
       }
     },
-    "settings.title" : {
+    "files.in.folders" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Settings" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Einstellungen" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Réglages" } },
-        "ar" : { "stringUnit" : { "state" : "translated", "value" : "الإعدادات" } },
-        "he" : { "stringUnit" : { "state" : "translated", "value" : "הגדרות" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "設定" } }
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@files@ في %#@folders@"
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg ملفات"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg ملفًا"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "ملف واحد"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg ملف"
+                    }
+                  },
+                  "two" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "ملفان"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "لا ملفات"
+                    }
+                  }
+                }
+              }
+            },
+            "folders" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg مجلدات"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg مجلدًا"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "مجلد واحد"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg مجلد"
+                    }
+                  },
+                  "two" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "مجلدان"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "لا مجلدات"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@files@ in %#@folders@"
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Datei"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Dateien"
+                    }
+                  }
+                }
+              }
+            },
+            "folders" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Ordner"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Ordnern"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@files@ in %#@folders@"
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg file"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg files"
+                    }
+                  }
+                }
+              }
+            },
+            "folders" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg folder"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg folders"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@files@ dans %#@folders@"
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fichier"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fichiers"
+                    }
+                  }
+                }
+              }
+            },
+            "folders" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg dossier"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg dossiers"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@files@ ב-%#@folders@"
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "קובץ אחד"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg קבצים"
+                    }
+                  },
+                  "two" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "שני קבצים"
+                    }
+                  }
+                }
+              }
+            },
+            "folders" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "תיקייה אחת"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg תיקיות"
+                    }
+                  },
+                  "two" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "שתי תיקיות"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@folders@に%#@files@"
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg 個のファイル"
+                    }
+                  }
+                }
+              }
+            },
+            "folders" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg 個のフォルダ"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "items.count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{count} عناصر"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{count} عنصرًا"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "عنصر واحد"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{count} عنصر"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "عنصران"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "لا عناصر"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{count} Artikel"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{count} Artikel"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{count} item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{count} items"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{count} article"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{count} articles"
+                }
+              }
+            }
+          }
+        },
+        "he" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "פריט אחד"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{count} פריט"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "שני פריטים"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{count} 項目"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "long.german.compound" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "The settings synchronization service failed" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Der Einstellungssynchronisierungsdienst ist fehlgeschlagen" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le service de synchronisation des réglages a échoué" } },
-        "ar" : { "stringUnit" : { "state" : "translated", "value" : "فشل خدمة مزامنة الإعدادات" } },
-        "he" : { "stringUnit" : { "state" : "translated", "value" : "שירות סנכרון ההגדרות נכשל" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "設定同期サービスが失敗しました" } }
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فشل خدمة مزامنة الإعدادات"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Einstellungssynchronisierungsdienst ist fehlgeschlagen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The settings synchronization service failed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le service de synchronisation des réglages a échoué"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שירות סנכרון ההגדרות נכשל"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定同期サービスが失敗しました"
+          }
+        }
+      }
+    },
+    "old.key" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Old text"
+          }
+        }
+      }
+    },
+    "settings.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإعدادات"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הגדרות"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定"
+          }
+        }
       }
     }
-  }
+  },
+  "version" : "1.0"
 }

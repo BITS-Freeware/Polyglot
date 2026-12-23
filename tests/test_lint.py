@@ -1,512 +1,223 @@
-"""Tests for the lint engine and each check.
-
-Each check is tested for both the case it should flag and a false-positive
-case it must not flag.
-"""
+"""Tests for the other checks."""
 
 from __future__ import annotations
 
 import json
+import time
 
-from polyglot.lint import Config, lint
-from polyglot.lint.cldr import plural_categories
-from polyglot.lint.config import from_dict as config_from_dict
-from polyglot.lint.glossary import check_glossary
-from polyglot.lint.issue import has_errors, sort_issues
-from polyglot.lint.length import check_length
-from polyglot.lint.markup import check_markup
-from polyglot.lint.missing import check_missing
-from polyglot.lint.model import Normalized
-from polyglot.lint.placeholders import check_placeholders, extract_placeholders
-from polyglot.lint.plural import check_plural
-from polyglot.lint.whitespace import check_whitespace
+import pytest
 
+from polyglot.lint import Config, render_json, render_text, run_checks, sort_issues
+from polyglot.lint.config import GlossaryTerm
+from polyglot.lint.glossary import has_term
+from polyglot.lint.issue import Issue
+from polyglot.lint.length import length
+from tests.support import found, pair, strings
 
-def make_norm(source: str, values: dict[str, dict[str, dict[str, str]]]) -> Normalized:
-    """Build a Normalized from {locale: {key: {label: value}}}."""
-    return Normalized(source_locale=source, values=values)
+MISSING = "key is present in en but missing in fr"
 
 
-# ---------------------------------------------------------------------------
-# Placeholder extraction
-# ---------------------------------------------------------------------------
-
-
-def test_extract_named_and_positional():
-    assert extract_placeholders("Hi {name}, {count} items") == ["{name}", "{count}"]
-    assert extract_placeholders("Hello, %1$@") == ["%1$@"]
-    assert extract_placeholders("%d items") == ["%d"]
-    assert extract_placeholders("%lld unread") == ["%lld"]
-
-
-def test_extract_preserves_order():
-    assert extract_placeholders("%1$d and %2$@") == ["%1$d", "%2$@"]
-
-
-def test_extract_ignores_literal_percent():
-    # "100% sure" and "50% off" are literal percents, not placeholders.
-    assert extract_placeholders("100% sure") == []
-    assert extract_placeholders("50% off") == []
-
-
-def test_extract_mixed():
-    assert extract_placeholders("%d then 100% done") == ["%d"]
-
-
-# ---------------------------------------------------------------------------
-# Placeholder check
-# ---------------------------------------------------------------------------
-
-
-def test_placeholder_mismatch_is_error():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"greeting": {"": "Hello, %1$@"}},
-            "fr": {"greeting": {"": "Bonjour"}},  # dropped the placeholder
-        },
+def test_missing_and_stale() -> None:
+    n = strings(
+        {"en": {"a": "A", "b": "B", "c": " "}, "fr": {"b": "", "old": "x"}},
+        unused=["gone"],
+        duplicates=[("fr", "b")],
     )
-    issues = check_placeholders(norm)
-    assert len(issues) == 1
-    assert issues[0].check == "placeholder"
-    assert issues[0].severity == "error"
-    assert issues[0].locale == "fr"
-
-
-def test_placeholder_match_is_clean():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"greeting": {"": "Hello, %1$@"}},
-            "fr": {"greeting": {"": "Bonjour, %1$@"}},
-        },
-    )
-    assert check_placeholders(norm) == []
-
-
-def test_placeholder_reorder_is_error():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"msg": {"": "%1$d %2$d"}},
-            "fr": {"msg": {"": "%2$d %1$d"}},
-        },
-    )
-    assert len(check_placeholders(norm)) == 1
-
-
-# ---------------------------------------------------------------------------
-# Missing / stale
-# ---------------------------------------------------------------------------
-
-
-def test_missing_key_is_error():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"a": {"": "A"}, "b": {"": "B"}},
-            "fr": {"a": {"": "A"}},  # missing b
-        },
-    )
-    issues = check_missing(norm)
-    assert len(issues) == 1
-    assert issues[0].check == "missing"
-    assert issues[0].severity == "error"
-    assert issues[0].key == "b"
-
-
-def test_stale_key_is_warning():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"a": {"": "A"}},
-            "fr": {"a": {"": "A"}, "old": {"": "Vieux"}},  # extra key
-        },
-    )
-    issues = check_missing(norm)
-    assert len(issues) == 1
-    assert issues[0].check == "stale"
-    assert issues[0].severity == "warning"
-
-
-def test_no_missing_when_complete():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"a": {"": "A"}},
-            "fr": {"a": {"": "A"}},
-        },
-    )
-    assert check_missing(norm) == []
-
-
-# ---------------------------------------------------------------------------
-# Plural
-# ---------------------------------------------------------------------------
-
-
-def test_plural_missing_category_is_error():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"items": {"plural:one": "1 item", "plural:other": "N items"}},
-            "fr": {"items": {"plural:other": "N items"}},  # missing one
-        },
-    )
-    issues = check_plural(norm)
-    assert len(issues) == 1
-    assert issues[0].check == "plural"
-    assert issues[0].severity == "error"
-    assert "one" in issues[0].message
-
-
-def test_plural_complete_is_clean():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"items": {"plural:one": "1 item", "plural:other": "N items"}},
-            "fr": {"items": {"plural:one": "1 article", "plural:other": "N articles"}},
-        },
-    )
-    assert check_plural(norm) == []
-
-
-def test_plural_extra_category_is_warning():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"items": {"plural:one": "1", "plural:other": "N"}},
-            "ja": {
-                "items": {"plural:one": "1", "plural:other": "N"}
-            },  # ja only needs other
-        },
-    )
-    issues = check_plural(norm)
-    assert len(issues) == 1
-    assert issues[0].severity == "warning"
-    assert "one" in issues[0].message
-
-
-def test_plural_not_applied_to_non_plural_key():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"title": {"": "Title"}},
-            "fr": {"title": {"": "Titre"}},
-        },
-    )
-    assert check_plural(norm) == []
-
-
-def test_cldr_categories():
-    assert plural_categories("ru") == frozenset({"one", "few", "many", "other"})
-    assert plural_categories("ja") == frozenset({"other"})
-    # Unknown locale falls back to other.
-    assert plural_categories("xx") == frozenset({"other"})
-
-
-# ---------------------------------------------------------------------------
-# Markup
-# ---------------------------------------------------------------------------
-
-
-def test_markup_unbalanced_bold_is_error():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"msg": {"": "Hello"}},
-            "fr": {"msg": {"": "**Bonjour"}},  # unbalanced **
-        },
-    )
-    issues = check_markup(norm)
-    assert len(issues) == 1
-    assert issues[0].check == "markup"
-    assert issues[0].severity == "error"
-
-
-def test_markup_balanced_is_clean():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"msg": {"": "**Hello**"}},
-            "fr": {"msg": {"": "**Bonjour**"}},
-        },
-    )
-    assert check_markup(norm) == []
-
-
-def test_markup_unbalanced_link_is_error():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"msg": {"": "see [docs](x)"}},
-            "fr": {"msg": {"": "voir [docs"}},  # unbalanced [ ]
-        },
-    )
-    assert len(check_markup(norm)) == 1
-
-
-def test_markup_link_without_target_is_error():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"msg": {"": "see [docs](x)"}},
-            "fr": {"msg": {"": "voir [docs]"}},  # label not followed by (target)
-        },
-    )
-    assert len(check_markup(norm)) == 1
-
-
-def test_markup_single_asterisk_not_flagged():
-    # A single * (bullet) must not be flagged.
-    norm = make_norm(
-        "en",
-        {
-            "en": {"msg": {"": "* item"}},
-            "fr": {"msg": {"": "* élément"}},
-        },
-    )
-    assert check_markup(norm) == []
-
-
-# ---------------------------------------------------------------------------
-# Whitespace
-# ---------------------------------------------------------------------------
-
-
-def test_whitespace_leading_is_warning():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"msg": {"": "Hello"}},
-            "fr": {"msg": {"": " Bonjour"}},
-        },
-    )
-    issues = check_whitespace(norm)
-    assert len(issues) == 1
-    assert issues[0].check == "whitespace"
-    assert issues[0].severity == "warning"
-
-
-def test_whitespace_clean_is_clean():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"msg": {"": "Hello"}},
-            "fr": {"msg": {"": "Bonjour"}},
-        },
-    )
-    assert check_whitespace(norm) == []
-
-
-# ---------------------------------------------------------------------------
-# Length
-# ---------------------------------------------------------------------------
-
-
-def test_length_exceeded_is_warning():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"title": {"": "Title"}},
-            "fr": {"title": {"": "Un titre beaucoup trop long"}},
-        },
-    )
-    config = config_from_dict({"limits": {"title": 10}})
-    issues = check_length(norm, config)
-    assert len(issues) == 1
-    assert issues[0].check == "length"
-    assert issues[0].severity == "warning"
-
-
-def test_length_within_limit_is_clean():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"title": {"": "Title"}},
-            "fr": {"title": {"": "Titre"}},
-        },
-    )
-    config = config_from_dict({"limits": {"title": 10}})
-    assert check_length(norm, config) == []
-
-
-def test_length_default_applies():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"any": {"": "x" * 50}},
-        },
-    )
-    config = config_from_dict({"limits": {"default": 10}})
-    issues = check_length(norm, config)
-    assert len(issues) == 1
-
-
-def test_length_no_limit_is_clean():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"any": {"": "x" * 50}},
-        },
-    )
-    config = Config()
-    assert check_length(norm, config) == []
-
-
-# ---------------------------------------------------------------------------
-# Glossary
-# ---------------------------------------------------------------------------
-
-
-def test_glossary_term_dropped_is_error():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"msg": {"": "Click Submit to save"}},
-            "fr": {
-                "msg": {"": "Cliquez Envoyer pour sauvegarder"}
-            },  # Submit -> Envoyer
-        },
-    )
-    config = config_from_dict(
-        {"glossary": [{"term": "Submit", "renderings": {"fr": "Valider"}}]}
-    )
-    issues = check_glossary(norm, config)
-    assert len(issues) == 1
-    assert issues[0].check == "glossary"
-    assert issues[0].severity == "error"
-
-
-def test_glossary_term_present_is_clean():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"msg": {"": "Click Submit to save"}},
-            "fr": {"msg": {"": "Cliquez Valider pour sauvegarder"}},
-        },
-    )
-    config = config_from_dict(
-        {"glossary": [{"term": "Submit", "renderings": {"fr": "Valider"}}]}
-    )
-    assert check_glossary(norm, config) == []
-
-
-def test_glossary_term_absent_in_source_is_clean():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"msg": {"": "Hello"}},
-            "fr": {"msg": {"": "Bonjour"}},
-        },
-    )
-    config = config_from_dict({"glossary": [{"term": "Submit"}]})
-    assert check_glossary(norm, config) == []
-
-
-def test_glossary_default_rendering_is_term():
-    # No per-locale rendering: the term itself must appear.
-    norm = make_norm(
-        "en",
-        {
-            "en": {"msg": {"": "Press OK now"}},
-            "fr": {"msg": {"": "Appuyez sur OK maintenant"}},
-        },
-    )
-    config = config_from_dict({"glossary": [{"term": "OK"}]})
-    assert check_glossary(norm, config) == []
-
-
-# ---------------------------------------------------------------------------
-# Engine: combined + output + exit code
-# ---------------------------------------------------------------------------
-
-
-def test_engine_combines_and_sorts():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"a": {"": "Hello %1$@"}, "b": {"": "World"}},
-            "fr": {"a": {"": "Bonjour"}},  # missing placeholder + missing b
-        },
-    )
-    result = lint(norm, Config())
-    checks = {i.check for i in result["issues"]}
-    assert "placeholder" in checks
-    assert "missing" in checks
-    assert result["exit_code"] == 1
-
-
-def test_engine_clean_is_zero_exit():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"a": {"": "Hello"}},
-            "fr": {"a": {"": "Bonjour"}},
-        },
-    )
-    result = lint(norm, Config())
-    assert result["issues"] == []
-    assert result["exit_code"] == 0
-    assert result["text"] == "No issues found."
-
-
-def test_engine_warnings_only_is_zero_exit():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"a": {"": "Hello"}},
-            "fr": {"a": {"": " Bonjour"}},  # whitespace warning only
-        },
-    )
-    result = lint(norm, Config())
-    assert result["exit_code"] == 0
-    assert has_errors(result["issues"]) is False
-
-
-def test_render_json_is_valid():
-    norm = make_norm(
-        "en",
-        {
-            "en": {"a": {"": "Hello"}},
-            "fr": {"a": {"": " Bonjour"}},
-        },
-    )
-    result = lint(norm, Config())
-    parsed = json.loads(result["json"])
-    assert isinstance(parsed, list)
-    assert parsed[0]["check"] == "whitespace"
-
-
-def test_sort_issues_orders_by_severity():
-    from polyglot.lint.issue import Issue
-
-    issues = [
-        Issue("c", "warning", "k", "fr", "m"),
-        Issue("c", "error", "k", "fr", "m"),
+    assert [(i.check, i.severity, i.key) for i in run_checks(n, Config())] == [
+        ("missing", "error", "a"),
+        ("missing", "error", "b"),
+        ("duplicate", "warning", "b"),
+        ("stale", "warning", "gone"),
+        ("stale", "warning", "old"),
     ]
-    ordered = sort_issues(issues)
-    assert ordered[0].severity == "error"
 
 
-# ---------------------------------------------------------------------------
-# Config loading
-# ---------------------------------------------------------------------------
+ENGLISH = {"plural:one": "%d file", "plural:other": "%d files"}
 
 
-def test_config_from_dict_limits():
-    config = config_from_dict({"limits": {"default": 20, "title": 5}})
-    assert config.limit_for("title") == 5
-    assert config.limit_for("other") == 20
+def test_plural_categories() -> None:
+    n = strings(
+        {
+            "en": {"k": ENGLISH},
+            "de": {"k": ENGLISH},
+            "ru": {"k": ENGLISH},
+            "ja": {"k": {"plural:other": "%d"}},
+            "it": {"k": {**ENGLISH, "plural:many": "%d", "plural:zero": "0"}},
+            "tr": {"k": {**ENGLISH, "plural:few": "%d"}},
+        }
+    )
+    assert found(n, "plural") == [
+        (
+            "error",
+            "ru",
+            "",
+            "missing plural categories for ru: "
+            "few (2~4, 22~24, 32~34, …), many (0, 5~19, 100, …)",
+        ),
+        ("warning", "tr", "", "plural categories that tr doesn't have: few"),
+    ]
 
 
-def test_config_from_dict_glossary():
-    config = config_from_dict({"glossary": [{"term": "X", "renderings": {"fr": "Y"}}]})
-    assert config.glossary[0].required("fr") == "Y"
-    assert config.glossary[0].required("de") == "X"
+def test_plural_source_and_empty_forms() -> None:
+    n = strings(
+        {
+            "en": {"k": {"plural:other": "%d files"}},
+            "de": {"k": {"plural:one": "", "plural:other": "%d"}},
+        }
+    )
+    assert [(i[0], i[1]) for i in found(n, "plural")] == [
+        ("error", "de"),
+        ("error", "en"),
+    ]
 
 
-def test_config_empty():
-    config = config_from_dict({})
-    assert config.limit_for("anything") is None
-    assert config.glossary == []
+def test_a_single_string_for_a_plural() -> None:
+    n = strings({"en": {"k": ENGLISH}, "de": {"k": "%d"}, "ja": {"k": "%d"}})
+    assert [i[1] for i in found(n, "plural")] == ["de"]
+
+
+def test_each_set_of_forms_is_checked() -> None:
+    forms = {
+        "": "%#@a@ %#@b@",
+        "sub:a/plural:one": "x",
+        "sub:a/plural:other": "x",
+        "sub:b/plural:other": "x",
+    }
+    assert [i[2] for i in found(strings({"en": {"k": forms}}), "plural")] == ["sub:b"]
+
+
+@pytest.mark.parametrize(
+    ("source", "target"),
+    [
+        ("**Bold** and `code`", "**Fett** und `Code`"),
+        ("[Help](https://a.example)", "[Hilfe](https://a.example/de_(x))"),
+        ("Tap [OK]", "[OK] tippen"),
+        ("<b>Hi</b><br/>", "<b>Salut</b><br>"),
+        ("Milk", "O`zbekcha"),
+        ("1 < 2 and 3 > 2", "1 < 2"),
+        ("2 ** 3", "2 ** 3"),
+        ("* item", "- item"),
+    ],
+)
+def test_the_same_markup_is_fine(source: str, target: str) -> None:
+    assert [i for i in pair(source, target, "markup") if "bold" not in i[1]] == []
+
+
+@pytest.mark.parametrize(
+    ("source", "target", "expected"),
+    [
+        ("**Hi**", "**Salut", ("error", "unbalanced ** (bold)")),
+        ("`a`", "`a", ("error", "unbalanced ` (code)")),
+        ("**Hi**", "Salut", ("warning", "0 bold spans, and 1 in the source")),
+        ("[a](b)", "[a] (b)", ("error", "0 links, and 1 in the source")),
+        ("Hi", "[a](b)", ("error", "1 links, and 0 in the source")),
+        ("<b>a</b>", "<b>a", ("error", "</b> is missing")),
+        ("a", "<i>a", ("error", "<i> is not in the source")),
+    ],
+)
+def test_other_markup(source: str, target: str, expected: tuple) -> None:
+    assert expected in pair(source, target, "markup")
+
+
+def test_markup_of_the_source() -> None:
+    n = strings({"en": {"a": "**Hi", "b": "[a] (https://b.example)", "c": "[Beta]"}})
+    assert [i[0] for i in found(n, "markup")] == ["error", "error"]
+
+
+def test_whitespace_follows_the_source() -> None:
+    assert pair("Name: ", "Nom : ", "whitespace") == []
+    assert pair("Name: ", "Nom :", "whitespace") == [
+        ("warning", "trailing whitespace is '', and ' ' in the source")
+    ]
+    assert pair("a", "\na", "whitespace") == [
+        ("warning", "leading whitespace is '\\n', and '' in the source")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("abc", 3),
+        ("e\u0301", 1),
+        ("👩‍👩‍👧", 1),
+        ("👍🏽", 1),
+        ("🇫🇷🇩🇪", 2),
+        ("❤️", 1),
+        ("한글", 2),
+    ],
+)
+def test_length_counts_what_a_reader_sees(text: str, expected: int) -> None:
+    assert length(text) == expected
+
+
+def test_length_limits() -> None:
+    config = Config(limits={"k": 3}, default_limit=4)
+    n = strings({"en": {"k": "abc", "x": "abcd"}, "fr": {"k": "abcd", "x": "abcde"}})
+    assert found(n, "length", config) == [
+        ("warning", "fr", "", "4 characters, and the limit is 3"),
+        ("warning", "fr", "", "5 characters, and the limit is 4"),
+    ]
+    assert found(n, "length") == []
+
+
+@pytest.mark.parametrize(
+    ("text", "term", "expected"),
+    [
+        ("Open the App.", "app", True),
+        ("Be happy", "app", False),
+        ("App Store", "app store", True),
+        ("C++ code", "C++", True),
+        ("設定を開く", "設定", True),
+        ("CAFE\u0301", "café", True),
+    ],
+)
+def test_glossary_terms_are_words(text: str, term: str, expected: bool) -> None:
+    assert has_term(text, term) is expected
+
+
+def test_glossary() -> None:
+    config = Config(
+        glossary=[GlossaryTerm("account", {"fr": "compte", "zh-Hant": "帳號"})]
+    )
+    n = strings(
+        {
+            "en": {"a": "Your account", "b": "Accounting"},
+            "fr-CA": {"a": "Vos comptes", "b": "x"},
+            "zh_Hant_TW": {"a": "帳戶", "b": "x"},
+            "de": {"a": "Dein Konto", "b": "x"},
+        }
+    )
+    assert found(n, "glossary", config) == [
+        ("error", "de", "", "'account' must be 'account' in de"),
+        ("error", "zh_Hant_TW", "", "'account' must be '帳號' in zh_Hant_TW"),
+    ]
+
+
+def test_glossary_checks_every_form() -> None:
+    config = Config(glossary=[GlossaryTerm("file", {"fr": "fichier"})])
+    source = {"plural:one": "%d file", "plural:other": "%d file(s)"}
+    target = {"plural:one": "%d fichier", "plural:other": "%d documents"}
+    n = strings({"en": {"k": source}, "fr": {"k": target}})
+    assert [i[2] for i in found(n, "glossary", config)] == ["plural:other"]
+
+
+def test_output() -> None:
+    issues = [
+        Issue("b", "warning", "k", "fr", "w"),
+        Issue("a", "error", "two\nlines", "fr", "e", "plural:one", "f.json"),
+    ]
+    assert render_text(issues) == (
+        "f.json: fr two\\nlines (plural:one) [error] a: e\nfr k [warning] b: w\n"
+    )
+    assert render_text([]) == "No issues found.\n"
+    assert [row["check"] for row in json.loads(render_json(issues))] == ["a", "b"]
+    assert [i.severity for i in sort_issues(issues)] == ["error", "warning"]
+
+
+@pytest.mark.parametrize("piece", ["](", "[a](", "[a] (/", "%d ", "<a ", "{{a ", "/"])
+def test_long_strings_take_linear_time(piece: str) -> None:
+    value = "[a] (" + piece * 50_000
+    start = time.monotonic()
+    run_checks(strings({"en": {"k": "a"}, "fr": {"k": value}}), Config())
+    # It takes well under a second; the quadratic patterns took minutes.
+    assert time.monotonic() - start < 20

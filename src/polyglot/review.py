@@ -1,20 +1,19 @@
-"""Review workflow (M5): per-key status, coverage and diff.
+"""Review workflow: per-key status, coverage, and diff.
 
-A key's status in a non-source locale is derived from the lint engine so it
-always matches what ``translate`` flags:
+A key's status in a target locale comes from the checks, so it always
+matches what ``translate`` accepts:
 
-- ``missing``      -- the key has no non-empty value in that locale.
-- ``needs_review`` -- the key is present but has an error-severity lint issue
-  in that locale (the same gate the orchestrator uses).
-- ``translated``   -- the key is present and clean.
-
-``report`` summarizes coverage per language; ``diff`` lists, per source key,
-its status and the source/target values so a reviewer sees what changed.
-Both are pure: no model calls, no memory.
+- ``missing``      -- the key has no text in that locale.
+- ``needs_review`` -- it has one with an error, or that a person marked for
+  review in the catalog.
+- ``translated``   -- it has one without errors.
 """
 
 from __future__ import annotations
 
+from typing import Any
+
+from polyglot import labels
 from polyglot.lint.config import Config
 from polyglot.lint.engine import run_checks
 from polyglot.lint.model import Normalized
@@ -22,73 +21,64 @@ from polyglot.lint.model import Normalized
 STATUSES = ("translated", "needs_review", "missing")
 
 
-def _error_set(normalized: Normalized, config: Config | None) -> set[tuple[str, str]]:
-    """Set of (locale, key) pairs with an error-severity lint issue."""
-    issues = run_checks(normalized, config or Config())
-    return {(issue.locale, issue.key) for issue in issues if issue.severity == "error"}
+def statuses(normalized: Normalized, config: Config) -> dict[str, dict[str, str]]:
+    """locale -> key -> status, for every target locale."""
+    flagged = set(normalized.marked)
+    for issue in run_checks(normalized, config):
+        if issue.severity == "error":
+            flagged.add((issue.locale, issue.key))
+    out: dict[str, dict[str, str]] = {}
+    for locale in normalized.targets():
+        out[locale] = {}
+        for key in normalized:
+            if not normalized.filled(locale, key):
+                out[locale][key] = "missing"
+            elif (locale, key) in flagged:
+                out[locale][key] = "needs_review"
+            else:
+                out[locale][key] = "translated"
+    return out
 
 
-def _present(normalized: Normalized, locale: str, key: str) -> bool:
-    """True if the key has at least one non-empty value in the locale."""
-    return any(value for value in normalized.variants(locale, key).values())
+def report(normalized: Normalized, config: Config) -> dict[str, dict[str, int]]:
+    """Counts per status, the total, and the coverage of each target locale."""
+    out = {}
+    for locale, by_key in statuses(normalized, config).items():
+        counts = {name: 0 for name in STATUSES}
+        for status in by_key.values():
+            counts[status] += 1
+        total = len(by_key)
+        # Round down: 100% means that nothing is left.
+        coverage = 100 * counts["translated"] // total if total else 100
+        out[locale] = {**counts, "total": total, "coverage": coverage}
+    return out
 
 
-def key_status(
-    normalized: Normalized,
-    locale: str,
-    key: str,
-    config: Config | None = None,
-    errors: set[tuple[str, str]] | None = None,
-) -> str:
-    """Status of one key in one locale: missing / needs_review / translated."""
-    if errors is None:
-        errors = _error_set(normalized, config)
-    if not _present(normalized, locale, key):
-        return "missing"
-    if (locale, key) in errors:
-        return "needs_review"
-    return "translated"
-
-
-def _counts(normalized: Normalized, locale: str, errors: set[tuple[str, str]]) -> dict:
-    """Per-status counts plus total and coverage percentage for one locale."""
-    counts = {"translated": 0, "needs_review": 0, "missing": 0}
-    for key in normalized:
-        counts[key_status(normalized, locale, key, errors=errors)] += 1
-    total = len(normalized.keys())
-    counts["total"] = total
-    counts["coverage"] = round(100.0 * counts["translated"] / total) if total else 0
-    return counts
-
-
-def coverage(normalized: Normalized, locale: str, config: Config | None = None) -> dict:
-    """Coverage summary for one locale."""
-    return _counts(normalized, locale, _error_set(normalized, config))
-
-
-def report(normalized: Normalized, config: Config | None = None) -> dict:
-    """Coverage summary for every non-source locale present in the set."""
-    errors = _error_set(normalized, config)
-    return {
-        locale: _counts(normalized, locale, errors)
-        for locale in normalized.locales()
-        if locale != normalized.source_locale
-    }
-
-
-def diff(
-    normalized: Normalized, locale: str, config: Config | None = None
-) -> list[dict]:
-    """Per source key: status, source value and target value in one locale."""
-    errors = _error_set(normalized, config)
+def diff(normalized: Normalized, locale: str, config: Config) -> list[dict[str, Any]]:
+    """Per source key: its status, and the texts to compare by label."""
     rows = []
+    source = normalized.source_locale
+    status = statuses(normalized, config).get(locale, {})
     for key in normalized:
+        mine = normalized.filled(source, key)
+        theirs = normalized.filled(locale, key)
+        variants = []
+        for label in theirs or mine:
+            like = labels.counterpart(label, mine)
+            variants.append(
+                {
+                    "variant": label,
+                    "source": mine[like] if like is not None else "",
+                    "target": theirs.get(label, ""),
+                }
+            )
         rows.append(
             {
                 "key": key,
-                "status": key_status(normalized, locale, key, errors=errors),
-                "source": normalized.value(normalized.source_locale, key, "") or "",
-                "target": normalized.value(locale, key, "") or "",
+                "status": status.get(key, "missing"),
+                "source": normalized.text(source, key),
+                "target": normalized.text(locale, key),
+                "variants": variants if any(v["variant"] for v in variants) else [],
             }
         )
     return rows

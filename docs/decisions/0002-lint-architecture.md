@@ -1,5 +1,7 @@
 # 0002 — Lint architecture and input model
 
+Partly superseded by [0006](0006-read-files-as-apple-does.md).
+
 ## Context
 
 M2 requires linting string files across seven checks (missing/stale,

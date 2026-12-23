@@ -1,21 +1,17 @@
 """Translation memory: reuse past approved translations.
 
-A translation memory (TM) is a JSON file mapping a normalized lookup key
-to the approved translation for a target locale. When translating, a key
-that is already in the memory is reused verbatim instead of being sent to
-the model, so approved strings stay stable across runs.
-
-The lookup key is the source value (the English string). For plural keys
-the memory stores one entry per plural category. The file shape is::
+A translation memory is a JSON file::
 
     {
       "en": {
         "Hello, %1$@": {"fr": "Bonjour, %1$@"},
-        "%d item": {"fr": "%d article"}
+        "%d items": {"pl": "%d elementu", "pl|few": "%d elementy"}
       }
     }
 
-i.e. ``{source_locale: {source_value: {target_locale: translation}}}``.
+i.e. ``{source_locale: {source_text: {target: translation}}}``. The target
+of a plural form has its category, because one source form can have several
+translations.
 """
 
 from __future__ import annotations
@@ -24,54 +20,69 @@ import json
 from pathlib import Path
 from typing import Any
 
-# {source_locale: {source_value: {target_locale: translation}}}
-_TmData = dict[str, dict[str, dict[str, str]]]
+from polyglot import jsontext, labels
+from polyglot.errors import InputError
+from polyglot.tables import write_file
+
+_Data = dict[str, dict[str, dict[str, str]]]
 
 
 class TranslationMemory:
     """A read/write store of approved translations."""
 
-    def __init__(self, data: _TmData | None = None) -> None:
-        self.data: _TmData = data or {}
+    def __init__(self, data: _Data | None = None) -> None:
+        self.data: _Data = data if data is not None else {}
 
     @classmethod
     def load(cls, path: str | Path) -> TranslationMemory:
-        """Load a TM from a JSON file (missing file -> empty memory)."""
-        p = Path(path)
-        if not p.exists():
+        """Load a memory from a JSON file (no file yet: an empty memory)."""
+        try:
+            data = jsontext.loads(Path(path).read_bytes())
+        except FileNotFoundError:
             return cls()
-        data = json.loads(p.read_text(encoding="utf-8"))
-        if not isinstance(data, dict):
-            raise ValueError("translation memory must be a JSON object")
+        except OSError as exc:
+            raise InputError(f"{path}: {exc.strerror}") from exc
+        except InputError as exc:
+            raise InputError(f"{path}: {exc}") from exc
+        if not _is_memory(data):
+            raise InputError(f"{path}: not a translation memory")
         return cls(data)
 
     def save(self, path: str | Path) -> None:
-        """Write the TM to a JSON file, creating parents as needed."""
-        p = Path(path)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(
-            json.dumps(self.data, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
-            encoding="utf-8",
-        )
+        """Write the memory to a JSON file, creating parents as needed."""
+        text = json.dumps(self.data, indent=2, ensure_ascii=False, sort_keys=True)
+        write_file(Path(path), (text + "\n").encode("utf-8", "surrogatepass"))
 
-    def lookup(self, source_locale: str, source_value: str, target: str) -> str | None:
-        """Return the approved translation for ``source_value`` in ``target``."""
-        return self.data.get(source_locale, {}).get(source_value, {}).get(target)
+    def lookup(
+        self, source: str, text: str, target: str, label: str = ""
+    ) -> str | None:
+        """The approved translation of ``text`` for a variant."""
+        by_target = self.data.get(source, {}).get(text, {})
+        return by_target.get(_slot(target, label))
 
     def store(
-        self, source_locale: str, source_value: str, target: str, value: str
+        self, source: str, text: str, target: str, value: str, label: str = ""
     ) -> None:
         """Record an approved translation."""
-        self.data.setdefault(source_locale, {}).setdefault(source_value, {})[target] = (
-            value
-        )
+        by_text = self.data.setdefault(source, {})
+        by_text.setdefault(text, {})[_slot(target, label)] = value
 
     def __len__(self) -> int:
-        total = 0
-        for by_value in self.data.values():
-            for by_locale in by_value.values():
-                total += len(by_locale)
-        return total
+        return sum(len(t) for by_text in self.data.values() for t in by_text.values())
 
-    def as_dict(self) -> dict[str, Any]:
-        return self.data
+
+def _slot(target: str, label: str) -> str:
+    category = labels.category(label)
+    return f"{target}|{category}" if category else target
+
+
+def _is_memory(data: Any) -> bool:
+    return isinstance(data, dict) and all(
+        isinstance(by_text, dict)
+        and all(
+            isinstance(by_target, dict)
+            and all(isinstance(value, str) for value in by_target.values())
+            for by_target in by_text.values()
+        )
+        for by_text in data.values()
+    )

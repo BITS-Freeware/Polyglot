@@ -8,65 +8,98 @@ import pytest
 
 from polyglot.stringsdict import StringsDictError, parse
 
-SAMPLE = b"""<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-	<key>simple</key>
-	<string>Simple value</string>
-	<key>plural</key>
-	<dict>
-		<key>NSString</key>
-		<string>%d item</string>
-		<key>NSStringPluralRuleKey</key>
-		<dict>
-			<key>one</key>
-			<string>%d item</string>
-			<key>other</key>
-			<string>%d items</string>
-		</dict>
-	</dict>
-</dict>
-</plist>
-"""
+FILES = {
+    "NSStringLocalizedFormatKey": "%#@files@ in %@",
+    "files": {
+        "NSStringFormatSpecTypeKey": "NSStringPluralRuleType",
+        "NSStringFormatValueTypeKey": "d",
+        "one": "%d file",
+        "other": "%d files",
+    },
+}
+DATA = {
+    "z": "Plain",
+    "files": FILES,
+    "width": {"NSStringVariableWidthRuleType": {"20": "Short", "50": "Longer"}},
+    "device": {
+        "NSStringDeviceSpecificRuleType": {"iphone": "Tap", "mac": FILES, "other": "Go"}
+    },
+}
+SAMPLE = plistlib.dumps(DATA, sort_keys=False).replace(
+    b"<dict>", b"<!-- c --><dict>", 1
+)
 
 
-def test_parse_stringsdict() -> None:
+def test_variants_by_label() -> None:
     f = parse(SAMPLE)
-    assert f.keys() == ["simple", "plural"]
-    assert f.get("simple") == "Simple value"
-    plural = f.get("plural")
-    assert isinstance(plural, dict)
-    assert plural["NSString"] == "%d item"
-    assert plural["NSStringPluralRuleKey"]["other"] == "%d items"
+    assert f.keys() == ["z", "files", "width", "device"]
+    assert f.variants("z") == {"": "Plain"}
+    assert f.variants("files") == {
+        "": "%#@files@ in %@",
+        "sub:files/plural:one": "%d file",
+        "sub:files/plural:other": "%d files",
+    }
+    assert f.variables("files") == {"files": (None, "d")}
+    assert f.variants("width") == {"width:20": "Short", "width:50": "Longer"}
+    assert f.variants("device") == {
+        "device:iphone": "Tap",
+        "device:mac": "%#@files@ in %@",
+        "device:mac/sub:files/plural:one": "%d file",
+        "device:mac/sub:files/plural:other": "%d files",
+        "device:other": "Go",
+    }
 
 
 def test_round_trip_byte_for_byte() -> None:
-    f = parse(SAMPLE)
-    assert f.render() == SAMPLE
+    assert parse(SAMPLE).render() == SAMPLE
 
 
-def test_set_reserializes_and_keeps_data() -> None:
+@pytest.mark.parametrize("key", ["z", "files", "width", "device"])
+def test_put_builds_the_same_structure(key: str) -> None:
     f = parse(SAMPLE)
-    f.set("simple", "Changed")
+    target = parse(plistlib.dumps({"first": "1"}))
+    target.put(key, f.variants(key), f.get(key))
+    assert plistlib.loads(target.render()) == {"first": "1", key: DATA[key]}
+
+
+def test_put_adds_to_what_is_there() -> None:
+    f = parse(SAMPLE)
+    f.put("files", {"sub:files/plural:many": "%d filer"}, FILES)
+    assert plistlib.loads(f.render())["files"]["files"]["many"] == "%d filer"
+    assert list(plistlib.loads(f.render())) == list(DATA)
+
+
+def test_binary_files_stay_binary() -> None:
+    f = parse(plistlib.dumps(DATA, fmt=plistlib.FMT_BINARY))
+    f.set("z", "Changed")
     out = f.render()
-    obj = plistlib.loads(out)
-    assert obj["simple"] == "Changed"
-    assert obj["plural"]["NSString"] == "%d item"
+    assert out.startswith(b"bplist00")
+    assert plistlib.loads(out)["z"] == "Changed"
 
 
-def test_set_new_key() -> None:
-    f = parse(SAMPLE)
-    f.set("new", "value")
-    obj = plistlib.loads(f.render())
-    assert obj["new"] == "value"
-
-
-def test_parse_rejects_non_dict_top_level() -> None:
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"not a plist at all",
+        b"<?xml version='1.0'?><plist><dict><key>a</key>",
+        b"<?xml version='1.0'?><plist version='1.0'><array/></plist>",
+        b"<?xml version='1.0'?><plist><dict><string>a</string></dict></plist>",
+        b"<?xml version='1.0'?><plist><dict><key>a</key><date>x</date></dict></plist>",
+        b"bplist00\x00\x00",
+        b"bplist00" + bytes(40),
+        b"",
+        plistlib.dumps({"a": 1}),
+    ],
+)
+def test_bad_input_is_refused(data: bytes) -> None:
     with pytest.raises(StringsDictError):
-        parse(b"<!DOCTYPE plist><plist version='1.0'><array/></plist>")
+        parse(data)
 
 
-def test_parse_rejects_garbage() -> None:
-    with pytest.raises(StringsDictError):
-        parse(b"not a plist at all")
+def test_entity_bombs_are_refused() -> None:
+    data = (
+        b'<?xml version="1.0"?><!DOCTYPE plist [<!ENTITY a "aaaa">]>'
+        b"<plist><dict><key>k</key><string>&a;</string></dict></plist>"
+    )
+    with pytest.raises(StringsDictError, match="[Ee]ntity"):
+        parse(data)
