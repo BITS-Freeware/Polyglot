@@ -1,170 +1,112 @@
-"""Tests for the translation client (translate/client.py).
-
-A real HTTP server is started on a local port so no real model endpoint is
-ever called.
-"""
+"""Tests for the HTTP client, against a local server."""
 
 from __future__ import annotations
 
-import json
-import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
-
 import pytest
 
-from polyglot.translate.client import (
-    Client,
-    TranslationError,
-    batch_strings,
-)
+from polyglot.errors import InputError
+from polyglot.translate.client import MAX_TRIES, Client, TranslationError
+
+ROW = '[{"id": "1", "text": "a"}]'
 
 
-class _Handler(BaseHTTPRequestHandler):
-    # Class-level config set by the test.
-    payloads: list[dict] = []
-    request_count = 0  # every POST received
-    success_count = 0  # every 200 sent
-    fail_first_n = 0  # first N requests return 429
-
-    def do_POST(self) -> None:  # noqa: N802
-        length = int(self.headers.get("Content-Length", 0))
-        body = json.loads(self.rfile.read(length))
-        self.server.requests.append(body)  # type: ignore[attr-defined]
-        _Handler.request_count += 1
-        if _Handler.request_count <= _Handler.fail_first_n:
-            self.send_response(429)
-            self.end_headers()
-            self.wfile.write(b'{"error": "rate limited"}')
-            return
-        resp = _Handler.payloads[_Handler.success_count]
-        _Handler.success_count += 1
-        payload = json.dumps(resp).encode("utf-8")
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.end_headers()
-        self.wfile.write(payload)
-
-    def log_message(self, format: str, *args: object) -> None:  # silence
-        pass
+def _client(**more) -> tuple[Client, list[float]]:
+    client = Client.from_env()
+    waits: list[float] = []
+    client.sleep = waits.append
+    for name, value in more.items():
+        setattr(client, name, value)
+    return client, waits
 
 
-@pytest.fixture
-def server():
-    _Handler.payloads = []
-    _Handler.request_count = 0
-    _Handler.success_count = 0
-    _Handler.fail_first_n = 0
-    srv = HTTPServer(("127.0.0.1", 0), _Handler)
-    srv.requests = []  # type: ignore[attr-defined]
-    thread = threading.Thread(target=srv.serve_forever, daemon=True)
-    thread.start()
-    yield srv
-    srv.shutdown()
-    thread.join()
+def test_request(model) -> None:
+    client, _ = _client()
+    assert client.complete("sys", ROW) == '{"1": "\\u00aba\\u00bb"}'
+    assert model.paths == ["/v1/chat/completions"]
+    assert model.headers[0]["Authorization"] == "Bearer test-key"
+    assert model.requests[0]["messages"][0] == {"role": "system", "content": "sys"}
 
 
-def _client(srv: HTTPServer) -> Client:
-    port = srv.server_address[1]
-    return Client(
-        base_url=f"http://127.0.0.1:{port}/v1/chat/completions",
-        model="test-model",
-        api_key="test-key",
-    )
+def test_the_full_address_works_too(model) -> None:
+    client, _ = _client()
+    client.base_url += "/chat/completions/"
+    client.complete("", ROW)
+    assert model.paths == ["/v1/chat/completions"]
 
 
-def _ok_response(content: str) -> dict:
-    return {"choices": [{"message": {"content": content}}]}
+def test_no_key_sends_no_header(model, monkeypatch) -> None:
+    monkeypatch.setenv("POLYGLOT_API_KEY", "")
+    Client.from_env().complete("", ROW)
+    assert "Authorization" not in model.headers[0]
 
 
-def test_batch_strings_by_count() -> None:
-    strings = [f"s{i}" for i in range(100)]
-    batches = batch_strings(strings, max_count=40, max_chars=10000)
-    assert [len(b) for b in batches] == [40, 40, 20]
+def test_retries_wait_longer_each_time(model) -> None:
+    client, waits = _client()
+    model.failures = [(429, {}), (503, {"Retry-After": "7"}), (500, {})]
+    client.complete("", ROW)
+    assert waits == [1.0, 7.0, 4.0]
 
 
-def test_batch_strings_by_chars() -> None:
-    strings = ["a" * 100, "b" * 100, "c" * 100]
-    batches = batch_strings(strings, max_count=40, max_chars=250)
-    assert [len(b) for b in batches] == [2, 1]
+def test_a_long_wait_is_capped(model) -> None:
+    client, waits = _client()
+    model.failures = [(429, {"Retry-After": "86400"}), (429, {"Retry-After": "soon"})]
+    client.complete("", ROW)
+    assert waits == [60.0, 2.0]
 
 
-def test_single_long_string_gets_own_batch() -> None:
-    batches = batch_strings(["x" * 1000], max_count=40, max_chars=6000)
-    assert batches == [["x" * 1000]]
+def test_gives_up(model) -> None:
+    client, waits = _client()
+    model.failures = [(429, {})] * 10
+    with pytest.raises(TranslationError, match="HTTP 429"):
+        client.complete("", ROW)
+    assert len(model.requests) == MAX_TRIES
+    assert len(waits) == MAX_TRIES - 1
 
 
-def test_translate_batch_roundtrip(server) -> None:
-    _Handler.payloads = [_ok_response(json.dumps(["bonjour", "au revoir"]))]
-    _Handler.request_count = 0
-    _Handler.success_count = 0
-    client = _client(server)
-    result = client.translate_batch("en", "fr", ["hello", "goodbye"])
-    assert result == ["bonjour", "au revoir"]
-    # The request carried the model and a prompt mentioning the locales.
-    req = server.requests[0]  # type: ignore[attr-defined]
-    assert req["model"] == "test-model"
-    assert "en" in req["messages"][0]["content"]
-    assert "fr" in req["messages"][0]["content"]
+def test_a_refusal_is_not_retried(model) -> None:
+    client, _ = _client()
+    model.failures = [(401, {})]
+    with pytest.raises(TranslationError, match='HTTP 401: {"error": "no"}'):
+        client.complete("", ROW)
+    assert len(model.requests) == 1
 
 
-def test_translate_batches_multiple(server) -> None:
-    # 5 strings, batch size 2 -> 3 batches.
-    _Handler.payloads = [
-        _ok_response(json.dumps(["t1", "t2"])),
-        _ok_response(json.dumps(["t3", "t4"])),
-        _ok_response(json.dumps(["t5"])),
-    ]
-    _Handler.request_count = 0
-    _Handler.success_count = 0
-    client = _client(server)
-    result = client.translate("en", "fr", ["a", "b", "c", "d", "e"], max_count=2)
-    assert result == ["t1", "t2", "t3", "t4", "t5"]
-    assert len(server.requests) == 3  # type: ignore[attr-defined]
+def test_redirects_are_not_followed(model) -> None:
+    client, _ = _client()
+    model.failures = [(302, {"Location": "http://example.com/"})]
+    with pytest.raises(TranslationError, match="HTTP 302"):
+        client.complete("", ROW)
 
 
-def test_retries_on_429(server) -> None:
-    _Handler.payloads = [_ok_response(json.dumps(["ok"]))]
-    _Handler.fail_first_n = 2
-    _Handler.request_count = 0
-    _Handler.success_count = 0
-    sleeps: list[float] = []
-    client = Client(
-        base_url=f"http://127.0.0.1:{server.server_address[1]}/v1/chat/completions",
-        model="m",
-        api_key="k",
-        _sleep=sleeps.append,
-    )
-    result = client.translate_batch("en", "fr", ["hi"])
-    assert result == ["ok"]
-    assert len(sleeps) == 2  # two rate-limit retries before success
+def test_no_connection() -> None:
+    waits: list[float] = []
+    client = Client("http://127.0.0.1:9", "m", sleep=waits.append)
+    with pytest.raises(TranslationError, match="can't reach http://127.0.0.1:9/chat"):
+        client.complete("", ROW)
+    assert waits == [1.0, 2.0, 4.0, 8.0]
 
 
-def test_gives_up_after_max_retries(server) -> None:
-    _Handler.fail_first_n = 99
-    _Handler.request_count = 0
-    _Handler.success_count = 0
-    client = Client(
-        base_url=f"http://127.0.0.1:{server.server_address[1]}/v1/chat/completions",
-        model="m",
-        api_key="k",
-        _sleep=lambda _s: None,
-    )
+@pytest.mark.parametrize("url", ["file:///etc/passwd", "example.com/v1", "ftp://a", ""])
+def test_only_http_addresses(url: str) -> None:
+    with pytest.raises(InputError):
+        Client(url, "m")
+
+
+def test_a_key_that_http_cannot_carry(model) -> None:
+    client, _ = _client(api_key="a\nb")
+    with pytest.raises(TranslationError, match="can't send"):
+        client.complete("", ROW)
+
+
+def test_content_parts(model) -> None:
+    client, _ = _client()
+    model.raw = [[{"type": "text", "text": "a"}, {"type": "text", "text": "b"}]]
+    assert client.complete("", ROW) == "ab"
+
+
+@pytest.mark.parametrize("content", [None, 3, [1]])
+def test_an_answer_without_text(model, content: object) -> None:
+    client, _ = _client()
+    model.raw = [content]
     with pytest.raises(TranslationError):
-        client.translate_batch("en", "fr", ["hi"])
-
-
-def test_wrong_count_raises(server) -> None:
-    _Handler.payloads = [_ok_response(json.dumps(["only-one"]))]
-    _Handler.request_count = 0
-    _Handler.success_count = 0
-    client = _client(server)
-    with pytest.raises(TranslationError):
-        client.translate_batch("en", "fr", ["a", "b"])
-
-
-def test_code_fence_stripped(server) -> None:
-    _Handler.payloads = [_ok_response('```json\n["hola"]\n```')]
-    _Handler.request_count = 0
-    _Handler.success_count = 0
-    client = _client(server)
-    assert client.translate_batch("en", "es", ["hello"]) == ["hola"]
+        client.complete("", ROW)

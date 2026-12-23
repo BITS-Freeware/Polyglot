@@ -1,5 +1,7 @@
 # 0003 — Glossary file and translation memory format
 
+Partly superseded by [0006](0006-read-files-as-apple-does.md).
+
 ## Context
 
 M3 needs a glossary (do-not-translate terms with required renderings per
