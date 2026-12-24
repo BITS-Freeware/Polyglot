@@ -2,9 +2,9 @@
 
 All notable changes to Polyglot are listed here. Dates are UTC.
 
-## Unreleased
+## [Unreleased]
 
-## 0.2.0 — 2026-12-23
+## [0.2.0] - 2026-12-23
 
 ### Fixed
 
@@ -44,7 +44,7 @@ All notable changes to Polyglot are listed here. Dates are UTC.
 - Unknown settings in the config are errors.
 - Running `polyglot` without a command is an error (exit code 2).
 
-## 0.1.0 — 2026-12-01
+## [0.1.0] - 2026-12-01
 
 First release.
 
