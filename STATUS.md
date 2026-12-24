@@ -20,3 +20,4 @@
 - 2026-12-23: review for 0.2.0: readers, checks, plural rules, and `translate` rewritten; mypy and Python 3.12 to 3.14 in CI (357 tests). Older entries are in `docs/LOG.md`.
 - 2026-12-23: version 0.2.0.
 - 2026-12-24: releases come from a workflow once CI passes on `main`.
+- 2026-12-24: the README lists the web pages to keep current with each release.

@@ -128,6 +128,10 @@ sh scripts/check.sh
 
 This makes a virtual environment in `.venv` and runs Ruff, mypy, and pytest, as CI does. The tests never call a real model; they use a fake server on the local machine. `tools/update_cldr.py` updates the plural rules.
 
+## Web Pages
+
+- [Polyglot on bristleconeit.com](https://bristleconeit.com/freeware/polyglot/): what it does, how to install it, and the release notes
+
 ## License
 
 MIT; see [LICENSE](LICENSE). The plural rules in `src/polyglot/cldr_data.py` come from Unicode CLDR, under the [Unicode License](licenses/UNICODE.txt).
